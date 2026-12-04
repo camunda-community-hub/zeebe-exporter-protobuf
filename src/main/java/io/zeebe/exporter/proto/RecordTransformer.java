@@ -129,6 +129,15 @@ public final class RecordTransformer {
     TRANSFORMERS.put(ValueType.IDENTITY_SETUP, RecordTransformer::toIdentitySetupRecord);
     TRANSFORMERS.put(ValueType.HISTORY_DELETION, RecordTransformer::toHistoryDeletionRecord);
     TRANSFORMERS.put(ValueType.CLUSTER_VARIABLE, RecordTransformer::toClusterVariableRecord);
+    TRANSFORMERS.put(
+        ValueType.MESSAGE_START_PROCESS_INSTANCE_REQUEST,
+        RecordTransformer::toMessageStartProcessInstanceRequestRecord);
+    TRANSFORMERS.put(
+        ValueType.MESSAGE_START_CORRELATION_KEY_LOCK_RELEASE,
+        RecordTransformer::toMessageStartCorrelationKeyLockReleaseRecord);
+    TRANSFORMERS.put(
+        ValueType.PROCESS_INSTANCE_BUSINESS_ID,
+        RecordTransformer::toProcessInstanceBusinessIdRecord);
     TRANSFORMERS.put(ValueType.GLOBAL_LISTENER, RecordTransformer::toGlobalListenerRecord);
     TRANSFORMERS.put(
         ValueType.GLOBAL_LISTENER_BATCH, RecordTransformer::toGlobalListenerBatchRecord);
@@ -209,6 +218,15 @@ public final class RecordTransformer {
         ValueType.GLOBAL_LISTENER_BATCH, RecordMetadata.ValueType.GLOBAL_LISTENER_BATCH);
     VALUE_TYPE_MAPPING.put(ValueType.EXPRESSION, RecordMetadata.ValueType.EXPRESSION);
     VALUE_TYPE_MAPPING.put(ValueType.GLOBAL_LISTENER, RecordMetadata.ValueType.GLOBAL_LISTENER);
+    VALUE_TYPE_MAPPING.put(
+        ValueType.MESSAGE_START_PROCESS_INSTANCE_REQUEST,
+        RecordMetadata.ValueType.MESSAGE_START_PROCESS_INSTANCE_REQUEST);
+    VALUE_TYPE_MAPPING.put(
+        ValueType.MESSAGE_START_CORRELATION_KEY_LOCK_RELEASE,
+        RecordMetadata.ValueType.MESSAGE_START_CORRELATION_KEY_LOCK_RELEASE);
+    VALUE_TYPE_MAPPING.put(
+        ValueType.PROCESS_INSTANCE_BUSINESS_ID,
+        RecordMetadata.ValueType.PROCESS_INSTANCE_BUSINESS_ID);
   }
 
   private RecordTransformer() {}
@@ -550,7 +568,11 @@ public final class RecordTransformer {
         .setJobKind(toJobKind(value.getJobKind()))
         .addAllTags(value.getTags())
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
-        .setIsJobToUserTaskMigration(value.isJobToUserTaskMigration());
+        .setIsJobToUserTaskMigration(value.isJobToUserTaskMigration())
+        .setPriority(value.getPriority())
+        .setElementType(enumName(value.getElementType()))
+        .setBusinessId(value.getBusinessId())
+        .setJobLeaseToken(value.getJobLeaseToken());
   }
 
   private static final EnumMap<TenantFilter, Schema.JobBatchRecord.TenantFilter>
@@ -592,6 +614,7 @@ public final class RecordTransformer {
         .setWorker(value.getWorker())
         .setTruncated(value.isTruncated())
         .setTenantFilter(toTenantFilter(value.getTenantFilter()))
+        .setIsWithLease(value.isWithLease())
         .setMetadata(toMetadata(record))
         .build();
   }
@@ -608,6 +631,7 @@ public final class RecordTransformer {
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .setDeadline(value.getDeadline())
+        .setBusinessId(value.getBusinessId())
         .build();
   }
 
@@ -625,6 +649,11 @@ public final class RecordTransformer {
         .setVariables(toStruct(value.getVariables()))
         .setIsInterrupting(value.isInterrupting())
         .setProcessDefinitionKey(value.getProcessDefinitionKey())
+        .setElementType(enumName(value.getElementType()))
+        .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBusinessId(value.getBusinessId())
+        .setElementId(value.getElementId())
+        .setSubscriptionKey(value.getSubscriptionKey())
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .build();
@@ -645,7 +674,8 @@ public final class RecordTransformer {
         .setMessageKey(value.getMessageKey())
         .setProcessInstanceKey(value.getProcessInstanceKey())
         .setVariables(toStruct(value.getVariables()))
-        .setTenantId(toTenantId(value));
+        .setTenantId(toTenantId(value))
+        .setBusinessId(value.getBusinessId());
 
     return builder.setMetadata(toMetadata(record)).build();
   }
@@ -684,6 +714,10 @@ public final class RecordTransformer {
         .setTargetElementId(value.getTargetElementId())
         .setProcessInstanceKey(value.getProcessInstanceKey())
         .setProcessDefinitionKey(value.getProcessDefinitionKey())
+        .setElementType(enumName(value.getElementType()))
+        .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBpmnProcessId(value.getBpmnProcessId())
+        .setElementId(value.getElementId())
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .build();
@@ -712,6 +746,7 @@ public final class RecordTransformer {
         .addAllProcessDefinitionPath(value.getProcessDefinitionPath())
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
         .addAllCallingElementPath(value.getCallingElementPath())
+        .setResumeFromJobKey(value.getResumeFromJobKey())
         .build();
   }
 
@@ -731,6 +766,10 @@ public final class RecordTransformer {
         .setIsInterrupting(value.isInterrupting())
         .setProcessDefinitionKey(value.getProcessDefinitionKey())
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setElementType(enumName(value.getElementType()))
+        .setBusinessId(value.getBusinessId())
+        .setSubscriptionKey(value.getSubscriptionKey())
+        .setIsClosedForSuspend(value.isClosedForSuspend())
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .build();
@@ -774,6 +813,7 @@ public final class RecordTransformer {
         .addAllTags(value.getTags())
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
         .addAllRuntimeInstructions(runtimeInstructions)
+        .setVersionTag(value.getVersionTag())
         .build();
   }
 
@@ -899,6 +939,7 @@ public final class RecordTransformer {
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBusinessId(value.getBusinessId())
         .build();
   }
 
@@ -1047,6 +1088,7 @@ public final class RecordTransformer {
         .setCheckpointPosition(value.getCheckpointPosition())
         .setFirstLogPosition(value.getFirstLogPosition())
         .setCheckpointType(value.getCheckpointType().name())
+        .setSnapshotId(Optional.ofNullable(value.getSnapshotId()).orElse(""))
         .setMetadata(toMetadata(record))
         .build();
   }
@@ -1070,6 +1112,11 @@ public final class RecordTransformer {
         .setProcessDefinitionKey(value.getProcessDefinitionKey())
         .setCatchEventId(value.getCatchEventId())
         .setCatchEventInstanceKey(value.getCatchEventInstanceKey())
+        .setElementInstanceKey(value.getElementInstanceKey())
+        .setProcessInstanceKey(value.getProcessInstanceKey())
+        .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBpmnElementType(enumName(value.getBpmnElementType()))
+        .setElementId(Optional.ofNullable(value.getElementId()).orElse(""))
         .setMetadata(toMetadata(record))
         .setTenantId(toTenantId(value))
         .build();
@@ -1134,6 +1181,7 @@ public final class RecordTransformer {
         .setPriority(value.getPriority())
         .addAllTags(value.getTags())
         .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBusinessId(value.getBusinessId())
         .build();
   }
 
@@ -1227,6 +1275,7 @@ public final class RecordTransformer {
         .setMessageKey(value.getMessageKey())
         .setRequestId(value.getRequestId())
         .setRequestStreamId(value.getRequestStreamId())
+        .setBusinessId(value.getBusinessId())
         .build();
   }
 
@@ -1674,6 +1723,7 @@ public final class RecordTransformer {
         .setName(value.getName())
         .setValue(value.getValue())
         .setScope(value.getScope().name())
+        .setKind(enumName(value.getKind()))
         .setTenantId(toTenantId(value))
         .build();
   }
@@ -1750,6 +1800,7 @@ public final class RecordTransformer {
         .setResultValue(String.valueOf(value.getResultValue()))
         .setTenantId(toTenantId(value))
         .setVariables(toStruct(value.getVariables()))
+        .setScopeKey(value.getScopeKey())
         .build();
   }
 
@@ -1769,7 +1820,72 @@ public final class RecordTransformer {
         .setElementInstanceKey(value.getElementInstanceKey())
         .setProcessInstanceKey(value.getProcessInstanceKey())
         .setTenantId(toTenantId(value))
+        .setElementType(enumName(value.getElementType()))
+        .setElementId(Optional.ofNullable(value.getElementId()).orElse(""))
         .build();
+  }
+
+  private static Schema.MessageStartProcessInstanceRequestRecord
+      toMessageStartProcessInstanceRequestRecord(
+          Record<MessageStartProcessInstanceRequestRecordValue> record) {
+    final var value = record.getValue();
+    return Schema.MessageStartProcessInstanceRequestRecord.newBuilder()
+        .setMetadata(toMetadata(record))
+        .setMessageKey(value.getMessageKey())
+        .setMessageName(value.getMessageName())
+        .setCorrelationKey(value.getCorrelationKey())
+        .setBusinessId(value.getBusinessId())
+        .setProcessDefinitionKey(value.getProcessDefinitionKey())
+        .setBpmnProcessId(value.getBpmnProcessId())
+        .setStartEventId(value.getStartEventId())
+        .setMessageStartEventSubscriptionKey(value.getMessageStartEventSubscriptionKey())
+        .setVariables(toStruct(value.getVariables()))
+        .setProcessInstanceKey(value.getProcessInstanceKey())
+        .setMessageDeadline(value.getMessageDeadline())
+        .setMessageTtl(value.getMessageTtl())
+        .setTenantId(toTenantId(value))
+        .build();
+  }
+
+  private static Schema.MessageStartCorrelationKeyLockReleaseRecord
+      toMessageStartCorrelationKeyLockReleaseRecord(
+          Record<MessageStartCorrelationKeyLockReleaseRecordValue> record) {
+    final var value = record.getValue();
+    final var builder =
+        Schema.MessageStartCorrelationKeyLockReleaseRecord.newBuilder()
+            .setMetadata(toMetadata(record))
+            .setRequestKey(value.getRequestKey());
+    Optional.ofNullable(value.getHolders())
+        .orElse(List.of())
+        .forEach(
+            holder ->
+                builder.addHolders(
+                    Schema.MessageStartCorrelationKeyLockReleaseRecord.MessageStartLockReleaseHolder
+                        .newBuilder()
+                        .setProcessInstanceKey(holder.getProcessInstanceKey())
+                        .setBpmnProcessId(holder.getBpmnProcessId())
+                        .setCorrelationKey(holder.getCorrelationKey())
+                        .setTenantId(toTenantId(holder))
+                        .build()));
+    return builder.build();
+  }
+
+  private static Schema.ProcessInstanceBusinessIdRecord toProcessInstanceBusinessIdRecord(
+      Record<ProcessInstanceBusinessIdRecordValue> record) {
+    final var value = record.getValue();
+    return Schema.ProcessInstanceBusinessIdRecord.newBuilder()
+        .setMetadata(toMetadata(record))
+        .setBusinessId(value.getBusinessId())
+        .setProcessInstanceKey(value.getProcessInstanceKey())
+        .setRootProcessInstanceKey(value.getRootProcessInstanceKey())
+        .setBpmnProcessId(value.getBpmnProcessId())
+        .setProcessDefinitionKey(value.getProcessDefinitionKey())
+        .setTenantId(toTenantId(value))
+        .build();
+  }
+
+  private static String enumName(java.lang.Enum<?> value) {
+    return value == null ? "" : value.name();
   }
 
   private static Value toValue(Object object) {

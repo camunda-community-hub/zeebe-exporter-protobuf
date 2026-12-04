@@ -260,6 +260,7 @@ public class RecordTransformTest {
     assertThat(workflowInstance.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
     assertThat(workflowInstance.getCallingElementPathList()).containsExactly(10, 11);
     assertThat(workflowInstance.getTagsList()).containsOnly("tag1", "tag2");
+    assertThat(workflowInstance.getResumeFromJobKey()).isEqualTo(88L);
   }
 
   @Test
@@ -287,6 +288,7 @@ public class RecordTransformTest {
     assertThat(workflowInstanceCreation.getProcessInstanceKey()).isEqualTo(1L);
     assertThat(workflowInstanceCreation.getTenantId()).isEqualTo(TENANT_ID);
     assertThat(workflowInstanceCreation.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(workflowInstanceCreation.getVersionTag()).isEqualTo("v1.0");
     assertThat(workflowInstanceCreation.getRootProcessInstanceKey())
         .isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
     assertThat(workflowInstanceCreation.getRuntimeInstructionsList()).hasSize(1);
@@ -394,6 +396,7 @@ public class RecordTransformTest {
     assertThat(jobBatchRecord.getType()).isEqualTo("jobType");
     assertThat(jobBatchRecord.getWorker()).isEqualTo("myveryownworker");
     assertThat(jobBatchRecord.getTruncated()).isTrue();
+    assertThat(jobBatchRecord.getIsWithLease()).isTrue();
     assertThat(jobBatchRecord.getTenantFilter())
         .isEqualTo(Schema.JobBatchRecord.TenantFilter.PROVIDED);
 
@@ -455,6 +458,7 @@ public class RecordTransformTest {
     assertThat(messageRecord.getTimeToLive()).isEqualTo(1000L);
     assertThat(messageRecord.getTenantId()).isEqualTo(TENANT_ID);
     assertThat(messageRecord.getDeadline()).isEqualTo(424242L);
+    assertThat(messageRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
     assertStruct(messageRecord.getVariables(), messageRecordValue.getVariables());
   }
 
@@ -479,6 +483,11 @@ public class RecordTransformTest {
     assertThat(timerRecord.getProcessInstanceKey()).isEqualTo(2L);
     assertThat(timerRecord.getProcessDefinitionKey()).isEqualTo(3L);
     assertThat(timerRecord.getTenantId()).isEqualTo(TENANT_ID);
+    assertThat(timerRecord.getElementType())
+        .isEqualTo(BpmnElementType.INTERMEDIATE_CATCH_EVENT.name());
+    assertThat(timerRecord.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
+    assertThat(timerRecord.getBpmnProcessId()).isEqualTo("process");
+    assertThat(timerRecord.getElementId()).isEqualTo("timerElement");
   }
 
   @Test
@@ -504,6 +513,13 @@ public class RecordTransformTest {
     assertThat(messageSubscriptionRecord.getIsInterrupting()).isTrue();
     assertThat(messageSubscriptionRecord.getProcessDefinitionKey()).isEqualTo(44L);
     assertThat(messageSubscriptionRecord.getTenantId()).isEqualTo(value.getTenantId());
+    assertThat(messageSubscriptionRecord.getElementType())
+        .isEqualTo(BpmnElementType.INTERMEDIATE_CATCH_EVENT.name());
+    assertThat(messageSubscriptionRecord.getRootProcessInstanceKey())
+        .isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
+    assertThat(messageSubscriptionRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(messageSubscriptionRecord.getElementId()).isEqualTo("elementId");
+    assertThat(messageSubscriptionRecord.getSubscriptionKey()).isEqualTo(55L);
     assertVariables(messageSubscriptionRecord.getVariables());
   }
 
@@ -541,6 +557,11 @@ public class RecordTransformTest {
     assertThat(workflowInstanceSubscriptionRecord.getRootProcessInstanceKey())
         .isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
     assertThat(workflowInstanceSubscriptionRecord.getTenantId()).isEqualTo(value.getTenantId());
+    assertThat(workflowInstanceSubscriptionRecord.getElementType())
+        .isEqualTo(BpmnElementType.INTERMEDIATE_CATCH_EVENT.name());
+    assertThat(workflowInstanceSubscriptionRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(workflowInstanceSubscriptionRecord.getSubscriptionKey()).isEqualTo(56L);
+    assertThat(workflowInstanceSubscriptionRecord.getIsClosedForSuspend()).isTrue();
     assertStruct(workflowInstanceSubscriptionRecord.getVariables(), value.getVariables());
   }
 
@@ -620,6 +641,7 @@ public class RecordTransformTest {
     assertThat(transformed.getMessageKey()).isEqualTo(value.getMessageKey());
     assertThat(transformed.getProcessInstanceKey()).isEqualTo(value.getProcessInstanceKey());
     assertThat(transformed.getTenantId()).isEqualTo(value.getTenantId());
+    assertThat(transformed.getBusinessId()).isEqualTo(BUSINESS_ID);
 
     assertVariables(transformed.getVariables());
   }
@@ -700,7 +722,15 @@ public class RecordTransformTest {
             ValueType.SCALE,
             ValueType.USAGE_METRIC,
             ValueType.JOB_METRICS_BATCH,
-            ValueType.COMMAND_DISTRIBUTION);
+            ValueType.COMMAND_DISTRIBUTION,
+            ValueType.AGENT_INSTANCE,
+            ValueType.RESOURCE_REEXPORT,
+            ValueType.AGENT_HISTORY,
+            ValueType.SECRET_REFERENCE,
+            ValueType.BUFFERED_COMMAND,
+            ValueType.AGENT_DEFINITION,
+            ValueType.AGENT_HISTORY_BATCH,
+            ValueType.PROCESS_DEFINITION_RESTORE);
 
     final List<String> valueTypes =
         Arrays.stream(ValueType.values())
@@ -844,6 +874,7 @@ public class RecordTransformTest {
         .isEqualTo(recordValue.getFailedDecisionId());
     assertThat(transformedRecord.getTenantId()).isEqualTo(recordValue.getTenantId());
     assertThat(transformedRecord.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
+    assertThat(transformedRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
 
     assertThat(transformedRecord.getEvaluatedDecisionsList()).hasSize(1);
     assertThat(recordValue.getEvaluatedDecisions()).hasSize(1);
@@ -972,6 +1003,7 @@ public class RecordTransformTest {
     when(recordValue.getCheckpointPosition()).thenReturn(20L);
     when(recordValue.getFirstLogPosition()).thenReturn(30L);
     when(recordValue.getCheckpointType()).thenReturn(CheckpointType.MANUAL_BACKUP);
+    when(recordValue.getSnapshotId()).thenReturn("snapshot-1");
 
     final Record<CheckpointRecordValue> mockedRecord =
         mockRecord(recordValue, ValueType.CHECKPOINT, CheckpointIntent.CREATED);
@@ -989,6 +1021,7 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getFirstLogPosition()).isEqualTo(30L);
     assertThat(transformedRecord.getCheckpointType())
         .isEqualTo(CheckpointType.MANUAL_BACKUP.name());
+    assertThat(transformedRecord.getSnapshotId()).isEqualTo("snapshot-1");
   }
 
   @Test
@@ -1023,6 +1056,11 @@ public class RecordTransformTest {
     when(recordValue.getBpmnProcessId()).thenReturn("process");
     when(recordValue.getCatchEventId()).thenReturn("event");
     when(recordValue.getCatchEventInstanceKey()).thenReturn(20L);
+    when(recordValue.getElementInstanceKey()).thenReturn(21L);
+    when(recordValue.getProcessInstanceKey()).thenReturn(22L);
+    when(recordValue.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
+    when(recordValue.getBpmnElementType()).thenReturn(BpmnElementType.INTERMEDIATE_CATCH_EVENT);
+    when(recordValue.getElementId()).thenReturn("signal-element");
     when(recordValue.getTenantId()).thenReturn(TENANT_ID);
 
     final Record<SignalSubscriptionRecordValue> mockedRecord =
@@ -1042,6 +1080,12 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getCatchEventId()).isEqualTo(recordValue.getCatchEventId());
     assertThat(transformedRecord.getCatchEventInstanceKey())
         .isEqualTo(recordValue.getCatchEventInstanceKey());
+    assertThat(transformedRecord.getElementInstanceKey()).isEqualTo(21L);
+    assertThat(transformedRecord.getProcessInstanceKey()).isEqualTo(22L);
+    assertThat(transformedRecord.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
+    assertThat(transformedRecord.getBpmnElementType())
+        .isEqualTo(BpmnElementType.INTERMEDIATE_CATCH_EVENT.name());
+    assertThat(transformedRecord.getElementId()).isEqualTo("signal-element");
     assertThat(transformedRecord.getTenantId()).isEqualTo(recordValue.getTenantId());
   }
 
@@ -1276,6 +1320,7 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getMessageKey()).isEqualTo(recordValue.getMessageKey());
     assertThat(transformedRecord.getRequestId()).isEqualTo(recordValue.getRequestId());
     assertThat(transformedRecord.getRequestStreamId()).isEqualTo(recordValue.getRequestStreamId());
+    assertThat(transformedRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
   }
 
   @Test
@@ -1536,6 +1581,7 @@ public class RecordTransformTest {
     when(recordValue.getName()).thenReturn("cluster-var");
     when(recordValue.getValue()).thenReturn("cluster-val");
     when(recordValue.getScope()).thenReturn(ClusterVariableScope.GLOBAL);
+    when(recordValue.getKind()).thenReturn(ClusterVariableKind.SECRET_REFERENCE);
     when(recordValue.getTenantId()).thenReturn(TENANT_ID);
     final Record<ClusterVariableRecordValue> mockedRecord =
         mockRecord(recordValue, ValueType.CLUSTER_VARIABLE, ClusterVariableIntent.CREATED);
@@ -1549,6 +1595,7 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getName()).isEqualTo("cluster-var");
     assertThat(transformedRecord.getValue()).isEqualTo("cluster-val");
     assertThat(transformedRecord.getScope()).isEqualTo(ClusterVariableScope.GLOBAL.name());
+    assertThat(transformedRecord.getKind()).isEqualTo(ClusterVariableKind.SECRET_REFERENCE.name());
     assertThat(transformedRecord.getTenantId()).isEqualTo(TENANT_ID);
   }
 
@@ -1650,6 +1697,7 @@ public class RecordTransformTest {
     when(recordValue.getResultValue()).thenReturn("true");
     when(recordValue.getTenantId()).thenReturn(TENANT_ID);
     when(recordValue.getVariables()).thenReturn(VARIABLES);
+    when(recordValue.getScopeKey()).thenReturn(77L);
     final Record<ExpressionRecordValue> mockedRecord =
         mockRecord(recordValue, ValueType.EXPRESSION, ExpressionIntent.EVALUATED);
 
@@ -1664,6 +1712,7 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getResultValue()).isEqualTo("true");
     assertThat(transformedRecord.getTenantId()).isEqualTo(TENANT_ID);
     assertVariables(transformedRecord.getVariables());
+    assertThat(transformedRecord.getScopeKey()).isEqualTo(77L);
   }
 
   @Test
@@ -1681,6 +1730,8 @@ public class RecordTransformTest {
     when(recordValue.getElementInstanceKey()).thenReturn(30L);
     when(recordValue.getProcessInstanceKey()).thenReturn(40L);
     when(recordValue.getTenantId()).thenReturn(TENANT_ID);
+    when(recordValue.getElementType()).thenReturn(BpmnElementType.INTERMEDIATE_CATCH_EVENT);
+    when(recordValue.getElementId()).thenReturn("catch-element");
     final Record<ConditionalSubscriptionRecordValue> mockedRecord =
         mockRecord(
             recordValue, ValueType.CONDITIONAL_SUBSCRIPTION, ConditionalSubscriptionIntent.CREATED);
@@ -1701,6 +1752,122 @@ public class RecordTransformTest {
     assertThat(transformedRecord.getProcessDefinitionKey()).isEqualTo(20L);
     assertThat(transformedRecord.getElementInstanceKey()).isEqualTo(30L);
     assertThat(transformedRecord.getProcessInstanceKey()).isEqualTo(40L);
+    assertThat(transformedRecord.getTenantId()).isEqualTo(TENANT_ID);
+    assertThat(transformedRecord.getElementType())
+        .isEqualTo(BpmnElementType.INTERMEDIATE_CATCH_EVENT.name());
+    assertThat(transformedRecord.getElementId()).isEqualTo("catch-element");
+  }
+
+  @Test
+  public void shouldTransformMessageStartProcessInstanceRequestRecord() {
+    // given
+    final var recordValue = mock(MessageStartProcessInstanceRequestRecordValue.class);
+    when(recordValue.getMessageKey()).thenReturn(1L);
+    when(recordValue.getMessageName()).thenReturn("message");
+    when(recordValue.getCorrelationKey()).thenReturn("correlation-key");
+    when(recordValue.getBusinessId()).thenReturn(BUSINESS_ID);
+    when(recordValue.getProcessDefinitionKey()).thenReturn(2L);
+    when(recordValue.getBpmnProcessId()).thenReturn("process");
+    when(recordValue.getStartEventId()).thenReturn("start");
+    when(recordValue.getMessageStartEventSubscriptionKey()).thenReturn(3L);
+    when(recordValue.getVariables()).thenReturn(VARIABLES);
+    when(recordValue.getProcessInstanceKey()).thenReturn(4L);
+    when(recordValue.getMessageDeadline()).thenReturn(5L);
+    when(recordValue.getMessageTtl()).thenReturn(6L);
+    when(recordValue.getTenantId()).thenReturn(TENANT_ID);
+    final Record<MessageStartProcessInstanceRequestRecordValue> mockedRecord =
+        mockRecord(
+            recordValue,
+            ValueType.MESSAGE_START_PROCESS_INSTANCE_REQUEST,
+            MessageStartProcessInstanceRequestIntent.REQUESTED);
+
+    // when
+    final var transformedRecord =
+        (Schema.MessageStartProcessInstanceRequestRecord)
+            RecordTransformer.toProtobufMessage(mockedRecord);
+
+    // then
+    assertMetadata(
+        transformedRecord.getMetadata(), "MESSAGE_START_PROCESS_INSTANCE_REQUEST", "REQUESTED");
+    assertThat(transformedRecord.getMessageKey()).isEqualTo(1L);
+    assertThat(transformedRecord.getMessageName()).isEqualTo("message");
+    assertThat(transformedRecord.getCorrelationKey()).isEqualTo("correlation-key");
+    assertThat(transformedRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(transformedRecord.getProcessDefinitionKey()).isEqualTo(2L);
+    assertThat(transformedRecord.getBpmnProcessId()).isEqualTo("process");
+    assertThat(transformedRecord.getStartEventId()).isEqualTo("start");
+    assertThat(transformedRecord.getMessageStartEventSubscriptionKey()).isEqualTo(3L);
+    assertVariables(transformedRecord.getVariables());
+    assertThat(transformedRecord.getProcessInstanceKey()).isEqualTo(4L);
+    assertThat(transformedRecord.getMessageDeadline()).isEqualTo(5L);
+    assertThat(transformedRecord.getMessageTtl()).isEqualTo(6L);
+    assertThat(transformedRecord.getTenantId()).isEqualTo(TENANT_ID);
+  }
+
+  @Test
+  public void shouldTransformMessageStartCorrelationKeyLockReleaseRecord() {
+    // given
+    final var holder =
+        mock(
+            MessageStartCorrelationKeyLockReleaseRecordValue.MessageStartLockReleaseHolderValue
+                .class);
+    when(holder.getProcessInstanceKey()).thenReturn(1L);
+    when(holder.getBpmnProcessId()).thenReturn("process");
+    when(holder.getCorrelationKey()).thenReturn("correlation-key");
+    when(holder.getTenantId()).thenReturn(TENANT_ID);
+    final var recordValue = mock(MessageStartCorrelationKeyLockReleaseRecordValue.class);
+    when(recordValue.getRequestKey()).thenReturn(9L);
+    when(recordValue.getHolders()).thenReturn(List.of(holder));
+    final Record<MessageStartCorrelationKeyLockReleaseRecordValue> mockedRecord =
+        mockRecord(
+            recordValue,
+            ValueType.MESSAGE_START_CORRELATION_KEY_LOCK_RELEASE,
+            MessageStartCorrelationKeyLockReleaseIntent.RELEASE);
+
+    // when
+    final var transformedRecord =
+        (Schema.MessageStartCorrelationKeyLockReleaseRecord)
+            RecordTransformer.toProtobufMessage(mockedRecord);
+
+    // then
+    assertMetadata(
+        transformedRecord.getMetadata(), "MESSAGE_START_CORRELATION_KEY_LOCK_RELEASE", "RELEASE");
+    assertThat(transformedRecord.getRequestKey()).isEqualTo(9L);
+    assertThat(transformedRecord.getHoldersList()).hasSize(1);
+    final var transformedHolder = transformedRecord.getHolders(0);
+    assertThat(transformedHolder.getProcessInstanceKey()).isEqualTo(1L);
+    assertThat(transformedHolder.getBpmnProcessId()).isEqualTo("process");
+    assertThat(transformedHolder.getCorrelationKey()).isEqualTo("correlation-key");
+    assertThat(transformedHolder.getTenantId()).isEqualTo(TENANT_ID);
+  }
+
+  @Test
+  public void shouldTransformProcessInstanceBusinessIdRecord() {
+    // given
+    final var recordValue = mock(ProcessInstanceBusinessIdRecordValue.class);
+    when(recordValue.getBusinessId()).thenReturn(BUSINESS_ID);
+    when(recordValue.getProcessInstanceKey()).thenReturn(1L);
+    when(recordValue.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
+    when(recordValue.getBpmnProcessId()).thenReturn("process");
+    when(recordValue.getProcessDefinitionKey()).thenReturn(2L);
+    when(recordValue.getTenantId()).thenReturn(TENANT_ID);
+    final Record<ProcessInstanceBusinessIdRecordValue> mockedRecord =
+        mockRecord(
+            recordValue,
+            ValueType.PROCESS_INSTANCE_BUSINESS_ID,
+            ProcessInstanceBusinessIdIntent.ASSIGNED);
+
+    // when
+    final var transformedRecord =
+        (Schema.ProcessInstanceBusinessIdRecord) RecordTransformer.toProtobufMessage(mockedRecord);
+
+    // then
+    assertMetadata(transformedRecord.getMetadata(), "PROCESS_INSTANCE_BUSINESS_ID", "ASSIGNED");
+    assertThat(transformedRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(transformedRecord.getProcessInstanceKey()).isEqualTo(1L);
+    assertThat(transformedRecord.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
+    assertThat(transformedRecord.getBpmnProcessId()).isEqualTo("process");
+    assertThat(transformedRecord.getProcessDefinitionKey()).isEqualTo(2L);
     assertThat(transformedRecord.getTenantId()).isEqualTo(TENANT_ID);
   }
 
@@ -1806,6 +1973,7 @@ public class RecordTransformTest {
     when(messageRecordValue.getVariables()).thenReturn(Collections.singletonMap("foo", 23));
     when(messageRecordValue.getTenantId()).thenReturn(TENANT_ID);
     when(messageRecordValue.getDeadline()).thenReturn(424242L);
+    when(messageRecordValue.getBusinessId()).thenReturn(BUSINESS_ID);
 
     return messageRecordValue;
   }
@@ -1827,6 +1995,7 @@ public class RecordTransformTest {
     when(value.getProcessInstanceKey()).thenReturn(3L);
     when(value.getVariables()).thenReturn(VARIABLES);
     when(value.getTenantId()).thenReturn(TENANT_ID);
+    when(value.getBusinessId()).thenReturn(BUSINESS_ID);
 
     return value;
   }
@@ -1841,6 +2010,10 @@ public class RecordTransformTest {
     when(timerRecordValue.getProcessInstanceKey()).thenReturn(2L);
     when(timerRecordValue.getProcessDefinitionKey()).thenReturn(3L);
     when(timerRecordValue.getTenantId()).thenReturn(TENANT_ID);
+    when(timerRecordValue.getElementType()).thenReturn(BpmnElementType.INTERMEDIATE_CATCH_EVENT);
+    when(timerRecordValue.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
+    when(timerRecordValue.getBpmnProcessId()).thenReturn("process");
+    when(timerRecordValue.getElementId()).thenReturn("timerElement");
 
     return timerRecordValue;
   }
@@ -1890,6 +2063,13 @@ public class RecordTransformTest {
     when(messageSubscriptionRecordValue.isInterrupting()).thenReturn(true);
     when(messageSubscriptionRecordValue.getProcessDefinitionKey()).thenReturn(44L);
     when(messageSubscriptionRecordValue.getTenantId()).thenReturn(TENANT_ID);
+    when(messageSubscriptionRecordValue.getElementType())
+        .thenReturn(BpmnElementType.INTERMEDIATE_CATCH_EVENT);
+    when(messageSubscriptionRecordValue.getRootProcessInstanceKey())
+        .thenReturn(ROOT_PROCESS_INSTANCE_KEY);
+    when(messageSubscriptionRecordValue.getBusinessId()).thenReturn(BUSINESS_ID);
+    when(messageSubscriptionRecordValue.getElementId()).thenReturn("elementId");
+    when(messageSubscriptionRecordValue.getSubscriptionKey()).thenReturn(55L);
 
     return messageSubscriptionRecordValue;
   }
@@ -1914,6 +2094,11 @@ public class RecordTransformTest {
         .thenReturn(ROOT_PROCESS_INSTANCE_KEY);
 
     when(workflowInstanceSubscriptionRecordValue.getTenantId()).thenReturn(TENANT_ID);
+    when(workflowInstanceSubscriptionRecordValue.getElementType())
+        .thenReturn(BpmnElementType.INTERMEDIATE_CATCH_EVENT);
+    when(workflowInstanceSubscriptionRecordValue.getBusinessId()).thenReturn(BUSINESS_ID);
+    when(workflowInstanceSubscriptionRecordValue.getSubscriptionKey()).thenReturn(56L);
+    when(workflowInstanceSubscriptionRecordValue.isClosedForSuspend()).thenReturn(true);
     return workflowInstanceSubscriptionRecordValue;
   }
 
@@ -1928,6 +2113,7 @@ public class RecordTransformTest {
     when(jobBatchRecordValue.getType()).thenReturn("jobType");
     when(jobBatchRecordValue.getWorker()).thenReturn("myveryownworker");
     when(jobBatchRecordValue.isTruncated()).thenReturn(true);
+    when(jobBatchRecordValue.isWithLease()).thenReturn(true);
     when(jobBatchRecordValue.getTenantIds()).thenReturn(List.of(TENANT_ID));
     when(jobBatchRecordValue.getTenantFilter()).thenReturn(TenantFilter.PROVIDED);
 
@@ -1962,6 +2148,10 @@ public class RecordTransformTest {
     when(jobRecordValue.getTags()).thenReturn(Set.of("tag1", "tag2"));
     when(jobRecordValue.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
     when(jobRecordValue.isJobToUserTaskMigration()).thenReturn(true);
+    when(jobRecordValue.getPriority()).thenReturn(7);
+    when(jobRecordValue.getElementType()).thenReturn(BpmnElementType.SERVICE_TASK);
+    when(jobRecordValue.getBusinessId()).thenReturn(BUSINESS_ID);
+    when(jobRecordValue.getJobLeaseToken()).thenReturn("lease-token");
 
     return jobRecordValue;
   }
@@ -2094,6 +2284,7 @@ public class RecordTransformTest {
         .thenReturn(ROOT_PROCESS_INSTANCE_KEY);
     when(workflowInstanceRecordValue.getCallingElementPath()).thenReturn(List.of(10, 11));
     when(workflowInstanceRecordValue.getTags()).thenReturn(Set.of("tag1", "tag2"));
+    when(workflowInstanceRecordValue.getResumeFromJobKey()).thenReturn(88L);
 
     return workflowInstanceRecordValue;
   }
@@ -2129,6 +2320,7 @@ public class RecordTransformTest {
                     .build());
     when(processInstanceCreationRecordValue.getStartInstructions()).thenReturn(startInstructions);
     when(processInstanceCreationRecordValue.getTags()).thenReturn(Set.of("tag1", "tag2"));
+    when(processInstanceCreationRecordValue.getVersionTag()).thenReturn("v1.0");
 
     return processInstanceCreationRecordValue;
   }
@@ -2243,6 +2435,7 @@ public class RecordTransformTest {
     when(value.getElementId()).thenReturn("elementId");
     when(value.getElementInstanceKey()).thenReturn(3L);
     when(value.getEvaluationFailureMessage()).thenReturn("evaluationFailureMessage");
+    when(value.getBusinessId()).thenReturn(BUSINESS_ID);
     when(value.getFailedDecisionId()).thenReturn("failedDecisionId");
     when(value.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
 
@@ -2360,6 +2553,7 @@ public class RecordTransformTest {
     when(value.getPriority()).thenReturn(100);
     when(value.getTags()).thenReturn(Set.of("tag1", "tag2"));
     when(value.getRootProcessInstanceKey()).thenReturn(ROOT_PROCESS_INSTANCE_KEY);
+    when(value.getBusinessId()).thenReturn(BUSINESS_ID);
     return value;
   }
 
@@ -2420,6 +2614,7 @@ public class RecordTransformTest {
     when(value.getMessageKey()).thenReturn(1L);
     when(value.getRequestId()).thenReturn(2L);
     when(value.getRequestStreamId()).thenReturn(3);
+    when(value.getBusinessId()).thenReturn(BUSINESS_ID);
 
     return value;
   }
@@ -2598,6 +2793,10 @@ public class RecordTransformTest {
     assertThat(jobRecord.getTagsList()).containsOnly("tag1", "tag2");
     assertThat(jobRecord.getRootProcessInstanceKey()).isEqualTo(ROOT_PROCESS_INSTANCE_KEY);
     assertThat(jobRecord.getIsJobToUserTaskMigration()).isTrue();
+    assertThat(jobRecord.getPriority()).isEqualTo(7);
+    assertThat(jobRecord.getElementType()).isEqualTo(BpmnElementType.SERVICE_TASK.name());
+    assertThat(jobRecord.getBusinessId()).isEqualTo(BUSINESS_ID);
+    assertThat(jobRecord.getJobLeaseToken()).isEqualTo("lease-token");
 
     assertThat(jobRecord.getResult()).isNotNull();
     var jobResult = jobRecord.getResult();
